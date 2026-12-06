@@ -1,0 +1,4 @@
+meter_type,avg_hours_with_visit,avg_hours_without_visit,visit_uplift_hours
+Prepayment Meter,147.4,122.9,24.5
+Traditional Meter,128.8,123.0,5.8
+Smart Meter,123.8,120.6,3.2

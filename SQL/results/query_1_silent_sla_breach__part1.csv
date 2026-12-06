@@ -1,0 +1,32 @@
+region,utility_type,interactions,avg_resolution_hours,avg_sla_target_hours,resolution_as_pct_of_sla,friction_rate_pct
+Yorkshire and the Humber,Water,2004,159.1,72.1,220.7,30.2
+Northern Ireland,Water,2020,158.5,72.0,220.3,28.2
+East Midlands,Water,1911,150.2,72.9,206.0,25.9
+South West,Water,2009,152.1,73.9,205.9,27.4
+South West,Gas,2606,147.6,72.8,202.9,27.3
+West Midlands,Water,2038,144.3,72.7,198.5,28.9
+Scotland,Electricity,3335,141.9,73.0,194.3,29.0
+Scotland,Water,1963,137.7,72.3,190.5,28.3
+Wales,Water,1984,135.4,71.9,188.3,28.7
+North East,Electricity,3240,135.5,72.8,186.2,27.5
+South West,Electricity,3330,135.5,72.8,186.1,29.5
+Scotland,Gas,2630,136.7,73.5,186.0,27.5
+Northern Ireland,Electricity,3333,129.2,71.6,180.4,28.0
+London,Gas,2540,130.4,72.7,179.5,27.9
+North West,Water,1995,130.7,73.6,177.4,28.3
+North East,Water,2009,128.0,72.3,177.0,27.1
+South East,Gas,2631,124.6,71.7,173.7,28.6
+Northern Ireland,Gas,2584,124.5,72.4,172.0,28.3
+London,Water,1952,124.2,73.2,169.7,27.8
+East Midlands,Gas,2589,121.6,72.6,167.5,26.9
+Yorkshire and the Humber,Electricity,3260,120.2,71.8,167.3,27.8
+West Midlands,Electricity,3334,120.3,72.2,166.5,28.5
+East of England,Water,2019,117.8,72.0,163.6,27.8
+North East,Gas,2598,117.7,72.4,162.6,27.3
+East of England,Electricity,3334,117.7,72.8,161.7,28.3
+Wales,Electricity,3357,115.6,72.3,159.8,28.2
+North West,Electricity,3259,114.6,72.3,158.4,28.3
+South East,Water,2037,112.5,73.1,154.0,27.7
+East of England,Gas,2581,110.8,72.4,153.1,28.3
+Wales,Gas,2642,114.3,74.7,153.1,30.1
+South East,Electricity,3287,109.5,72.4,151.3,27.5

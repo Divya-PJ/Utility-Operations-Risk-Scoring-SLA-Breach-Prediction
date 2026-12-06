@@ -1,0 +1,13 @@
+region,judged_tickets,emergency_labelled,emergency_inside_sla,false_alarm_pct
+London,6704,537,113,21.04
+Yorkshire and the Humber,6696,519,108,20.81
+Scotland,6808,568,113,19.89
+North West,6716,508,100,19.69
+East of England,6782,536,104,19.4
+North East,6732,535,103,19.25
+South East,6806,554,106,19.13
+South West,6793,515,97,18.83
+East Midlands,6671,562,99,17.62
+Wales,6860,553,94,17.0
+West Midlands,6812,566,96,16.96
+Northern Ireland,6747,570,88,15.44
