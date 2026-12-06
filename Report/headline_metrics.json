@@ -1,0 +1,52 @@
+{
+  "rows_in_main_table": 94796,
+  "priority_label_agreement_pct": 34.2,
+  "avg_hours_by_legacy_priority": {
+    "Emergency": 31.0,
+    "High": 30.6,
+    "Low": 30.3,
+    "Medium": 30.4
+  },
+  "sla_breach_rate_pct_all": 21.22,
+  "sla_breach_rate_pct_excl_outliers": 19.82,
+  "sla_breach_rate_by_sla_target_pct": {
+    "4": 88.6,
+    "24": 45.3,
+    "72": 9.2,
+    "120": 1.7
+  },
+  "breach_rate_range_by_region_pct": [
+    19.2,
+    20.7
+  ],
+  "outlier_rows": 1417,
+  "outlier_share_pct": 1.49,
+  "avg_resolution_hours_incl_outliers": 124.6,
+  "avg_resolution_hours_excl_outliers": 30.4,
+  "outlier_share_of_all_logged_hours_pct": 76.0,
+  "avg_friction_score": 89.02,
+  "friction_by_priority": {
+    "Emergency": 76.2,
+    "High": 81.1,
+    "Low": 90.5,
+    "Medium": 87.8
+  },
+  "friction_by_region_range": [
+    88.71,
+    89.29
+  ],
+  "csat_by_complaint_flag": {
+    "No": 3.01,
+    "Yes": 3.01
+  },
+  "high_bill_share_pct_all": 17.9,
+  "high_bill_share_pct_csat1": 18.1,
+  "engineer_visit_uplift_hours_excl_outliers": 0.09,
+  "recalculated_priority_mix_pct": {
+    "Low": 59.1,
+    "Medium": 36.3,
+    "High": 3.0,
+    "Emergency": 1.7
+  },
+  "open_tickets_no_resolution_date": 14237
+}
