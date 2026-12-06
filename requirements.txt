@@ -1,0 +1,6 @@
+pandas>=2.0
+numpy>=1.24
+SQLAlchemy>=2.0
+matplotlib>=3.7
+# only needed if you load into MySQL instead of the default SQLite file:
+PyMySQL>=1.1

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+# local database file is rebuilt by the pipeline
+*.db
+.DS_Store
