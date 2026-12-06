@@ -1,0 +1,14 @@
+{
+  "total_interactions": 94796,
+  "avg_resolution_hours_excl_outliers": 30.45,
+  "avg_resolution_hours_incl_outliers": 124.55,
+  "sla_compliance_pct_excl_outliers": 80.18,
+  "avg_friction_score_network": 89.02,
+  "high_plus_emergency_share_pct_network": 4.62,
+  "total_resolution_hours_excl_outliers": 2426983.3,
+  "projected_hours_saved_at_10pct": 242698.3,
+  "projected_hours_saved_at_25pct": 606745.8,
+  "projected_sla_compliance_pct_at_5pct": 81.12,
+  "projected_sla_compliance_pct_at_10pct": 82.07,
+  "projected_sla_compliance_pct_at_25pct": 84.97
+}

@@ -1,0 +1,289 @@
+// =====================================================================================
+// DAX - every measure for the Utility Operations Command Centre
+// Table name used throughout:  Fact_Utility_Interactions   (single flat table, no star schema)
+//
+// HOW TO USE
+//   1. Model view > New table  ->  paste the two "CALCULATED TABLES" below (one at a time).
+//   2. Home > New measure  ->  paste each measure below (one at a time).
+//      Tip: create an empty table called "_Measures" (Enter data) to keep them tidy.
+// =====================================================================================
+
+
+// =====================================================================================
+// A. CALCULATED TABLES
+// =====================================================================================
+
+// A1. Outlier switch - drives a tiny slicer: "Exclude suspect outliers" / "Include all records"
+Outlier Toggle =
+DATATABLE (
+    "Mode", STRING,
+    "Sort", INTEGER,
+    {
+        { "Exclude suspect outliers", 1 },
+        { "Include all records", 2 }
+    }
+)
+// -> select [Mode] and set "Sort by column" = [Sort]
+
+// A2. What-if parameter: "Engineer Capacity Increase" (5% - 25%).
+//     Easiest way: Modeling > New parameter > Numeric range
+//        Name = Engineer Capacity Increase | Min 0.05 | Max 0.25 | Increment 0.01 | Default 0.10 | Add slicer
+//     Power BI then creates exactly these two objects for you:
+//        Table   : 'Engineer Capacity Increase' = GENERATESERIES ( 0.05, 0.25, 0.01 )
+//        Measure : [Engineer Capacity Increase Value] = SELECTEDVALUE ( 'Engineer Capacity Increase'[Engineer Capacity Increase], 0.1 )
+//     (Format the column and the measure as Percentage.)
+
+
+// =====================================================================================
+// B. BASE MEASURES
+// =====================================================================================
+
+Total Interactions =
+COUNTROWS ( Fact_Utility_Interactions )
+
+Use Clean Basis =
+// TRUE when the page is showing "Exclude suspect outliers" (the default)
+SELECTEDVALUE ( 'Outlier Toggle'[Mode], "Exclude suspect outliers" ) = "Exclude suspect outliers"
+
+Avg Resolution Hours =
+VAR _OnCleanBasis = [Use Clean Basis]
+RETURN
+    IF (
+        _OnCleanBasis,
+        CALCULATE (
+            AVERAGE ( Fact_Utility_Interactions[resolution_time_hours] ),
+            Fact_Utility_Interactions[resolution_outlier_flag] = 0
+        ),
+        AVERAGE ( Fact_Utility_Interactions[resolution_time_hours] )
+    )
+
+Total Resolution Hours =
+VAR _OnCleanBasis = [Use Clean Basis]
+RETURN
+    IF (
+        _OnCleanBasis,
+        CALCULATE (
+            SUM ( Fact_Utility_Interactions[resolution_time_hours] ),
+            Fact_Utility_Interactions[resolution_outlier_flag] = 0
+        ),
+        SUM ( Fact_Utility_Interactions[resolution_time_hours] )
+    )
+
+SLA Breaches =
+VAR _OnCleanBasis = [Use Clean Basis]
+VAR _Result =
+    CALCULATE (
+        COUNTROWS ( Fact_Utility_Interactions ),
+        Fact_Utility_Interactions[sla_status] = "Breached"
+    )
+VAR _ResultClean =
+    CALCULATE (
+        COUNTROWS ( Fact_Utility_Interactions ),
+        Fact_Utility_Interactions[sla_status] = "Breached",
+        Fact_Utility_Interactions[resolution_outlier_flag] = 0
+    )
+RETURN
+    IF ( _OnCleanBasis, _ResultClean, _Result )
+
+SLA Met =
+VAR _OnCleanBasis = [Use Clean Basis]
+VAR _Result =
+    CALCULATE (
+        COUNTROWS ( Fact_Utility_Interactions ),
+        Fact_Utility_Interactions[sla_status] = "Met"
+    )
+VAR _ResultClean =
+    CALCULATE (
+        COUNTROWS ( Fact_Utility_Interactions ),
+        Fact_Utility_Interactions[sla_status] = "Met",
+        Fact_Utility_Interactions[resolution_outlier_flag] = 0
+    )
+RETURN
+    IF ( _OnCleanBasis, _ResultClean, _Result )
+
+SLA Compliance % =
+DIVIDE ( [SLA Met], [SLA Met] + [SLA Breaches] )
+
+SLA Breach % =
+DIVIDE ( [SLA Breaches], [SLA Met] + [SLA Breaches] )
+
+Avg Friction Score =
+AVERAGE ( Fact_Utility_Interactions[Customer_Friction_Score] )
+
+Complaints =
+CALCULATE (
+    COUNTROWS ( Fact_Utility_Interactions ),
+    Fact_Utility_Interactions[complaint_flag] = "Yes"
+)
+
+High + Emergency Share =
+DIVIDE (
+    CALCULATE (
+        COUNTROWS ( Fact_Utility_Interactions ),
+        Fact_Utility_Interactions[priority] IN { "High", "Emergency" }
+    ),
+    COUNTROWS ( Fact_Utility_Interactions )
+)
+
+
+// =====================================================================================
+// C. NETWORK BENCHMARKS (ignore the region selection, keep every other slicer)
+// =====================================================================================
+
+Network Avg Friction Score =
+CALCULATE ( [Avg Friction Score], REMOVEFILTERS ( Fact_Utility_Interactions[region] ) )
+
+Network High + Emergency Share =
+CALCULATE ( [High + Emergency Share], REMOVEFILTERS ( Fact_Utility_Interactions[region] ) )
+
+Network SLA Breach % =
+CALCULATE ( [SLA Breach %], REMOVEFILTERS ( Fact_Utility_Interactions[region] ) )
+
+
+// =====================================================================================
+// D. SMART NARRATIVE - "Text Generation Measure" built with advanced DAX variables
+//    Put it in a Card or a Multi-row card. Select one region in the slicer for a
+//    region-specific sentence; with no selection it describes the whole network.
+// =====================================================================================
+
+Region SLA Narrative =
+VAR _Scope =
+    IF (
+        HASONEVALUE ( Fact_Utility_Interactions[region] ),
+        SELECTEDVALUE ( Fact_Utility_Interactions[region] ),
+        "The network"
+    )
+VAR _Breaches   = [SLA Breaches]
+VAR _Known      = [SLA Breaches] + [SLA Met]
+VAR _BreachPct  = DIVIDE ( _Breaches, _Known )
+VAR _NetPct     = [Network SLA Breach %]
+VAR _Gap        = _BreachPct - _NetPct
+VAR _Position =
+    SWITCH (
+        TRUE (),
+        _Gap >=  0.005, "above the network average of " & FORMAT ( _NetPct, "0.0%" ),
+        _Gap <= -0.005, "below the network average of " & FORMAT ( _NetPct, "0.0%" ),
+        "in line with the network average of " & FORMAT ( _NetPct, "0.0%" )
+    )
+// most frequent friction indicator = most common recorded complaint category
+VAR _Cats =
+    FILTER (
+        VALUES ( Fact_Utility_Interactions[complaint_category] ),
+        NOT ISBLANK ( Fact_Utility_Interactions[complaint_category] )
+            && Fact_Utility_Interactions[complaint_category] <> "Not Recorded"
+    )
+VAR _TopCat =
+    TOPN ( 1, _Cats, CALCULATE ( COUNTROWS ( Fact_Utility_Interactions ) ), DESC )
+VAR _TopName  = MAXX ( _TopCat, Fact_Utility_Interactions[complaint_category] )
+VAR _TopCount = MAXX ( _TopCat, CALCULATE ( COUNTROWS ( Fact_Utility_Interactions ) ) )
+VAR _Sev =
+    SWITCH (
+        TRUE (),
+        _Gap >=  0.005, "Watch closely. ",
+        _Gap <= -0.005, "Performing better than peers. ",
+        "On track. "
+    )
+RETURN
+    IF (
+        _Known = 0,
+        _Scope & ": not enough resolved tickets to judge SLA performance.",
+        _Sev & _Scope & " is breaching SLA on " & FORMAT ( _BreachPct, "0.0%" )
+            & " of resolved tickets (" & FORMAT ( _Breaches, "#,0" ) & " of " & FORMAT ( _Known, "#,0" ) & "), "
+            & _Position & ". The most frequent friction indicator is '"
+            & COALESCE ( _TopName, "n/a" ) & "' with " & FORMAT ( COALESCE ( _TopCount, 0 ), "#,0" ) & " complaints."
+    )
+
+
+// =====================================================================================
+// E. MULTI-CONDITION ALERT COLOUR
+//    Red ONLY IF  (1) average Customer_Friction_Score is LOW  AND
+//                 (2) the priority mix is skewed towards High/Emergency.
+//    "Low" and "skewed" are judged against the network, because friction scores in this
+//    dataset only vary between ~88.7 and ~89.3 across regions - a fixed cut-off such as
+//    "below 70" would never fire.
+// =====================================================================================
+
+KPI Is Critical =
+VAR _LowFriction = [Avg Friction Score]    < [Network Avg Friction Score]
+VAR _SkewedMix   = [High + Emergency Share] > [Network High + Emergency Share]
+RETURN
+    _LowFriction && _SkewedMix
+
+KPI Alert Colour =
+// use in: card > Format > Callout value > Font colour > fx > Format style = Field value
+IF ( [KPI Is Critical], "#E63946", "#2A9D8F" )
+
+KPI Alert Label =
+IF ( [KPI Is Critical], "CRITICAL: low friction score + High/Emergency-heavy mix", "OK" )
+
+
+// =====================================================================================
+// F. PRESCRIPTIVE WHAT-IF: "Engineer Capacity Increase" simulation
+//    The slider value (5% - 25%) is read as the % reduction in average resolution time that
+//    extra field-engineer capacity would deliver.
+//    NOTE: if you create the parameter through Modeling > New parameter, Power BI already
+//    generates [Engineer Capacity Increase Value]; skip this first measure in that case.
+// =====================================================================================
+
+Engineer Capacity Increase Value =
+SELECTEDVALUE ( 'Engineer Capacity Increase'[Engineer Capacity Increase], 0.10 )
+
+Projected Avg Resolution Hours =
+[Avg Resolution Hours] * ( 1 - [Engineer Capacity Increase Value] )
+
+Projected Resolution Hours Saved =
+// total logged resolution hours x slider %  (recalculates instantly when the slider moves)
+[Total Resolution Hours] * [Engineer Capacity Increase Value]
+
+Projected Resolution Hours Saved (Engineer Visits Only) =
+// conservative version: extra engineers can only speed up tickets that needed a visit
+VAR _Pct = [Engineer Capacity Increase Value]
+VAR _VisitHours =
+    CALCULATE (
+        [Total Resolution Hours],
+        Fact_Utility_Interactions[engineer_visit_required] = "Yes"
+    )
+RETURN
+    _VisitHours * _Pct
+
+Projected SLA Compliance % =
+// bonus: share of resolved tickets that WOULD meet SLA if every ticket were faster by the slider %
+VAR _Pct   = [Engineer Capacity Increase Value]
+VAR _Clean = [Use Clean Basis]          // evaluated once, outside the row-by-row FILTER
+VAR _Known =
+    FILTER (
+        Fact_Utility_Interactions,
+        NOT ISBLANK ( Fact_Utility_Interactions[resolution_time_hours] )
+            && NOT ISBLANK ( Fact_Utility_Interactions[sla_target_hours] )
+            && ( NOT _Clean || Fact_Utility_Interactions[resolution_outlier_flag] = 0 )
+    )
+VAR _Met =
+    COUNTROWS (
+        FILTER (
+            _Known,
+            Fact_Utility_Interactions[resolution_time_hours] * ( 1 - _Pct )
+                <= Fact_Utility_Interactions[sla_target_hours]
+        )
+    )
+RETURN
+    DIVIDE ( _Met, COUNTROWS ( _Known ) )
+
+SLA Compliance Uplift (pts) =
+[Projected SLA Compliance %] - [SLA Compliance %]
+
+
+// =====================================================================================
+// G. EXTRA MEASURES USED ON THE DATA-QUALITY PAGE (optional)
+// =====================================================================================
+
+Suspect Outlier Tickets =
+CALCULATE (
+    COUNTROWS ( Fact_Utility_Interactions ),
+    Fact_Utility_Interactions[resolution_outlier_flag] = 1
+)
+
+Legacy Label Matches Recalculated % =
+1 - DIVIDE ( SUM ( Fact_Utility_Interactions[priority_changed_flag] ), COUNTROWS ( Fact_Utility_Interactions ) )
+
+Avg Resolution Hours (All Records) =
+AVERAGE ( Fact_Utility_Interactions[resolution_time_hours] )
